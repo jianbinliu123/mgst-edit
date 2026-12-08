@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MGST-Edit jointly selects short and long video highlights and reframes both edits with a shared crop trajectory.">
+  <meta name="theme-color" content="#ffffff">
+  <title>MGST-Edit: Joint Multi-Granularity Spatio-Temporal Highlight Editing via Probabilistic Trajectory Inference</title>
+  <link rel="icon" href="./assets/spatial-crop.webp" type="image/webp">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="paper-header shell" id="top">
+    <h1>MGST-Edit: Joint <span class="keep-together">Multi-Granularity</span> <span class="keep-together">Spatio-Temporal</span> Highlight Editing via Probabilistic Trajectory Inference</h1>
+    <p class="availability">Paper, code, and benchmark data will be released upon acceptance.</p>
+    <div class="paper-nav">
+      <nav aria-label="Project sections">
+        <a href="#abstract">Abstract</a>
+        <a href="#demos">Demos</a>
+        <a href="#method">Method</a>
+        <a href="#benchmark">Benchmark</a>
+        <a href="#results">Results</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <figure class="teaser shell">
+      <video id="benchmark-teaser" src="./assets/video-sphere-loop.mp4" poster="./assets/video-sphere.webp"
+             width="840" height="732" autoplay muted loop playsinline preload="metadata"
+             aria-label="Rotating sphere of representative frames from MGST-Bench"></video>
+      <figcaption>
+        <span>Representative frames from MGST-Bench</span>
+        <button class="animation-control" id="animation-control" type="button">Pause rotation</button>
+      </figcaption>
+    </figure>
+
+    <section class="section shell" id="abstract" aria-labelledby="abstract-title">
+      <h2 id="abstract-title">Abstract</h2>
+      <p class="abstract-text">Aspect-ratio conversion can crop away the visual evidence needed to identify a highlight. The selected time interval, in turn, determines which part of the frame carries the action. We study this coupling through a task that jointly selects a short climax and a longer narrative and assigns them a shared crop trajectory. MGST-Edit models these decisions as a five-stage probabilistic trajectory. A full-frame observation proposes a revised highlight, and a regret-guided gate decides when to adopt it. A marginal-preserving KL projection updates the climax posterior while preserving the narrative marginals. The final joint decoder selects both intervals and the moving crop while accounting for narrative evidence. MGST-Bench covers 800 distinct source videos and both landscape-to-portrait and portrait-to-landscape conversion.</p>
+    </section>
+
+    <section class="section shell" id="demos" aria-labelledby="demos-title">
+      <div class="section-intro">
+        <h2 id="demos-title">Edits across aspect ratios</h2>
+        <p>Source videos and MGST-Edit outputs for both conversion directions. Short captures the climax and Long retains the surrounding narrative.</p>
+      </div>
+      <article class="demo" aria-label="Video edit comparison">
+        <div class="demo-toolbar">
+          <div class="segments direction-controls" role="group" aria-label="Conversion direction">
+            <button type="button" data-demo="breakdance" aria-pressed="true">Landscape to portrait</button>
+            <button type="button" data-demo="street-performance" aria-pressed="false">Portrait to landscape</button>
+          </div>
+          <div class="segments cut-controls" role="group" aria-label="Edit length">
+            <button type="button" data-cut="short" aria-pressed="true">Short</button>
+            <button type="button" data-cut="long" aria-pressed="false">Long</button>
+          </div>
+        </div>
+        <div class="demo-info" aria-live="polite">
+          <h3 id="clip-title">Breakdance final</h3>
+          <span id="clip-times">10.00–12.00 s</span>
+        </div>
+        <div class="players">
+          <figure class="player">
+            <div class="player-screen">
+              <video id="source-video" aria-label="Original breakdance video" controls controlslist="nodownload" playsinline preload="metadata"
+                     src="./assets/breakdance/source.mp4" poster="./assets/breakdance/source.webp"></video>
+            </div>
+            <figcaption>Source <span id="source-ratio">16:9</span></figcaption>
+          </figure>
+          <figure class="player">
+            <div class="player-screen">
+              <video id="edited-video" aria-label="MGST-Edit Short edition" controls controlslist="nodownload" playsinline preload="metadata"
+                     src="./assets/breakdance/short.mp4" poster="./assets/breakdance/short.webp"></video>
+            </div>
+            <figcaption id="edit-label">MGST-Edit Short <span id="target-ratio">9:16</span></figcaption>
+          </figure>
+        </div>
+        <div class="edit-timeline" aria-label="Short and Long intervals in the source video">
+          <div class="time-row" data-timeline="long">
+            <span>Long</span>
+            <div class="track"><span class="interval long-interval" id="long-interval" style="--left: 15.2174%; --length: 79.3478%"></span></div>
+            <span class="time-value" id="long-time">3.50–21.75 s</span>
+          </div>
+          <div class="time-row active-time" data-timeline="short">
+            <span>Short</span>
+            <div class="track"><span class="interval short-interval" id="short-interval" style="--left: 43.4783%; --length: 8.6957%"></span></div>
+            <span class="time-value" id="short-time">10.00–12.00 s</span>
+          </div>
+          <div class="time-scale" aria-hidden="true"><span>0 s</span><span id="source-duration">23.00 s</span></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="section shell" id="method" aria-labelledby="method-title">
+      <div class="section-intro">
+        <h2 id="method-title">Method</h2>
+        <p>Given a source video and a target aspect ratio, MGST-Edit estimates nested time intervals and a shared crop in one trajectory space.</p>
+      </div>
+      <figure class="research-figure">
+        <img src="./assets/method-overview.png" loading="lazy" decoding="async" width="2500" height="926"
+             alt="MGST-Edit architecture with stage-aware joint potentials, a five-stage Markov trajectory, regret gating, KL projection, and joint risk decoding">
+        <figcaption>Five-stage trajectory model, full-frame recall with regret gating, marginal-preserving KL projection, and joint risk decoding.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section shell" id="benchmark" aria-labelledby="benchmark-title">
+      <div class="section-intro">
+        <h2 id="benchmark-title">MGST-Bench</h2>
+        <p>The benchmark spans 800 distinct source videos across open-domain scenes. It pairs reviewed Short and Long annotations with crop trajectories where available and evaluates both aspect-ratio directions.</p>
+      </div>
+      <figure class="research-figure">
+        <img src="./assets/benchmark-overview.png" loading="lazy" decoding="async" width="1507" height="612"
+             alt="MGST-Bench annotation protocol, open-domain scenes, temporal and spatial statistics, and five evaluation metrics">
+      </figure>
+    </section>
+
+    <section class="section shell" id="results" aria-labelledby="results-title">
+      <div class="section-intro">
+        <h2 id="results-title">Validation results</h2>
+        <p>All models are evaluated on the same 21-video validation set. Scores are percentages, and gains are percentage points over the strongest baseline in each column.</p>
+      </div>
+      <div class="result-block">
+        <h3>Closed-source multimodal models</h3>
+        <div class="table-wrap" tabindex="0" aria-label="Closed-source multimodal models scores">
+          <table>
+            <caption class="sr-only">Closed-source multimodal models and MGST-Edit on the validation set, in percent</caption>
+            <thead><tr><th scope="col">Model</th><th scope="col">Short temporal IoU</th><th scope="col">Long temporal IoU</th><th scope="col">Short spatial retention</th><th scope="col">Long spatial retention</th><th scope="col">Long trimming score</th><th scope="col">Mean</th></tr></thead>
+            <tbody>
+              <tr class="own-result"><th scope="row">MGST-Edit</th><td>46.3</td><td>74.4</td><td>56.6</td><td>65.1</td><td>62.0</td><td>60.9</td></tr>
+              <tr><th scope="row">Gemini 4 Hydrogen</th><td>31.6</td><td>71.0</td><td>33.5</td><td>51.5</td><td>46.2</td><td>46.8</td></tr>
+              <tr><th scope="row">Gemini 3.8 Flash</th><td>33.1</td><td>64.1</td><td>28.2</td><td>43.8</td><td>58.3</td><td>45.5</td></tr>
+              <tr><th scope="row">Gemini 4 Argon</th><td>28.0</td><td>68.8</td><td>32.5</td><td>50.0</td><td>47.9</td><td>45.4</td></tr>
+              <tr><th scope="row">Doubao 2.1 Lite</th><td>22.5</td><td>72.9</td><td>13.4</td><td>50.7</td><td>57.9</td><td>43.5</td></tr>
+              <tr><th scope="row">Doubao 2.1 Turbo</th><td>29.1</td><td>66.1</td><td>25.0</td><td>51.8</td><td>41.9</td><td>42.8</td></tr>
+              <tr><th scope="row">Qwen 3.8 Max</th><td>30.8</td><td>57.8</td><td>28.0</td><td>46.6</td><td>41.9</td><td>41.0</td></tr>
+              <tr><th scope="row">GPT-5.6-sol</th><td>24.8</td><td>65.5</td><td>20.4</td><td>51.2</td><td>42.4</td><td>40.9</td></tr>
+              <tr><th scope="row">GPT-5.6-terra</th><td>27.5</td><td>63.1</td><td>20.4</td><td>50.0</td><td>41.6</td><td>40.5</td></tr>
+              <tr><th scope="row">GPT-6-sol</th><td>26.6</td><td>63.3</td><td>20.0</td><td>48.6</td><td>44.1</td><td>40.5</td></tr>
+              <tr><th scope="row">GLM 5.3 Flash</th><td>32.8</td><td>57.1</td><td>23.9</td><td>43.3</td><td>45.5</td><td>40.5</td></tr>
+              <tr><th scope="row">GPT-6.1-sol</th><td>27.5</td><td>63.2</td><td>21.3</td><td>50.4</td><td>37.1</td><td>39.9</td></tr>
+              <tr><th scope="row">Qwen 3.7 Max</th><td>29.0</td><td>55.5</td><td>23.8</td><td>35.5</td><td>52.1</td><td>39.2</td></tr>
+              <tr><th scope="row">GPT-6.2-sol</th><td>22.0</td><td>62.5</td><td>12.1</td><td>48.2</td><td>49.9</td><td>38.9</td></tr>
+              <tr><th scope="row">GPT-6-astra</th><td>21.0</td><td>63.0</td><td>19.3</td><td>48.3</td><td>41.2</td><td>38.6</td></tr>
+              <tr><th scope="row">GPT-6.1-terra</th><td>23.2</td><td>59.6</td><td>21.5</td><td>43.8</td><td>38.0</td><td>37.2</td></tr>
+              <tr><th scope="row">Doubao 2.1 Pro</th><td>25.6</td><td>52.8</td><td>13.9</td><td>40.0</td><td>42.0</td><td>34.9</td></tr>
+              <tr><th scope="row">Grok-4.7</th><td>26.7</td><td>50.7</td><td>16.1</td><td>36.9</td><td>43.4</td><td>34.8</td></tr>
+              <tr><th scope="row">Grok-4.6</th><td>27.2</td><td>47.0</td><td>20.0</td><td>32.1</td><td>38.4</td><td>32.9</td></tr>
+              <tr><th scope="row">Qwen 3.8 Flash</th><td>22.0</td><td>52.7</td><td>12.0</td><td>34.5</td><td>37.5</td><td>31.7</td></tr>
+              <tr><th scope="row">MiniMax M3.1 Flash</th><td>23.4</td><td>41.7</td><td>17.6</td><td>33.2</td><td>35.3</td><td>30.2</td></tr>
+              <tr><th scope="row">Grok-4.5</th><td>3.0</td><td>39.6</td><td>0.7</td><td>24.7</td><td>23.1</td><td>18.2</td></tr>
+            </tbody>
+            <tfoot>
+              <tr class="gain-row"><th scope="row">Gain over best baseline</th><td>+13.2</td><td>+1.5</td><td>+23.1</td><td>+13.3</td><td>+3.7</td><td>+14.1</td></tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+      <div class="result-block">
+        <h3>Open-source baselines</h3>
+        <div class="table-wrap" tabindex="0" aria-label="Open-source baselines scores">
+          <table>
+            <caption class="sr-only">Open-source baselines and MGST-Edit on the validation set, in percent</caption>
+            <thead><tr><th scope="col">Model</th><th scope="col">Short temporal IoU</th><th scope="col">Long temporal IoU</th><th scope="col">Short spatial retention</th><th scope="col">Long spatial retention</th><th scope="col">Long trimming score</th></tr></thead>
+            <tbody>
+              <tr class="own-result"><th scope="row">MGST-Edit</th><td>46.3</td><td>74.4</td><td>56.6</td><td>65.1</td><td>62.0</td></tr>
+              <tr><th scope="row">CG-DETR</th><td>9.5</td><td>16.4</td><td>9.0</td><td>8.0</td><td>−6.4</td></tr>
+              <tr><th scope="row">UniVTG</th><td>8.8</td><td>43.8</td><td>11.8</td><td>31.6</td><td>6.7</td></tr>
+              <tr><th scope="row">Time-R1-7B</th><td>4.6</td><td>44.3</td><td>23.7</td><td>36.3</td><td>−10.5</td></tr>
+              <tr><th scope="row">TimeLens2-4B</th><td>20.4</td><td>64.7</td><td>29.0</td><td>55.8</td><td>22.9</td></tr>
+              <tr><th scope="row">VideoMind-7B</th><td>14.6</td><td>65.9</td><td>47.8</td><td>51.4</td><td>40.4</td></tr>
+            </tbody>
+            <tfoot>
+              <tr class="gain-row"><th scope="row">Gain over best baseline</th><td>+25.9</td><td>+8.5</td><td>+8.8</td><td>+9.3</td><td>+21.6</td></tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+      <p class="metric-note">The Long trimming score subtracts the fraction of non-event footage retained from Long recall.</p>
+    </section>
+  </main>
+</body>
+</html>
