@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#ffffff">
   <title>MGST-Edit: Joint Multi-Granularity Spatio-Temporal Highlight Editing via Probabilistic Trajectory Inference</title>
   <link rel="icon" href="./assets/spatial-crop.webp" type="image/webp">
-  <link rel="stylesheet" href="./styles.css?v=0f45cd8f4c">
+  <link rel="stylesheet" href="./styles.css?v=98c8f1598f">
   <script src="./site.js?v=97d23d078c" defer></script>
 </head>
 <body>
@@ -15,14 +15,31 @@
   <header class="paper-header shell" id="top">
     <h1>MGST-Edit: Joint <span class="keep-together">Multi-Granularity</span> <span class="keep-together">Spatio-Temporal</span> Highlight Editing via Probabilistic Trajectory Inference</h1>
     <div class="resource-actions" role="group" aria-label="Project resources" aria-describedby="availability">
-      <button class="resource-button" type="button" disabled>Paper</button>
-      <button class="resource-button" type="button" disabled>Dataset</button>
-      <button class="resource-button" type="button" disabled>Code</button>
+      <button class="resource-button" type="button" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/>
+          <path d="M14 3v5h5M8.5 12h7m-7 4h5.5"/>
+        </svg>
+        <span>Paper</span>
+      </button>
+      <button class="resource-button" type="button" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <ellipse cx="12" cy="6" rx="7.5" ry="3"/>
+          <path d="M4.5 6v12a7.5 3 0 0 0 15 0V6M4.5 12a7.5 3 0 0 0 15 0"/>
+        </svg>
+        <span>Dataset</span>
+      </button>
+      <button class="resource-button" type="button" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="m8 7.5-4.5 4.5L8 16.5m8-9 4.5 4.5-4.5 4.5M13.7 5.5l-3.4 13"/>
+        </svg>
+        <span>Code</span>
+      </button>
     </div>
     <p class="availability" id="availability">Available upon paper acceptance</p>
     <div class="paper-nav">
       <nav aria-label="Project sections">
-        <a href="#introduction">Introduction</a>
+        <a href="#abstract">Abstract</a>
         <a href="#demos">Demos</a>
         <a href="#method">Method</a>
         <a href="#benchmark">Benchmark</a>
@@ -42,27 +59,23 @@
       </figcaption>
     </figure>
 
-    <section class="section shell" id="introduction" aria-labelledby="introduction-title">
-      <h2 id="introduction-title">Introduction</h2>
-      <div class="introduction-text">
-        <p>A highlight edit fails when it locates the right moment and crops out the key subject. It also fails when it keeps the subject in view and misses the event’s most expressive moment. With the growth of short-form video and media consumption across devices, video summarization [1–4] and automatic video reframing [5–7] have made substantial progress. Temporal content selection and spatial reframing have largely developed along separate lines. Open-domain video editing inherently requires answering two closely related questions about when the key event occurs and where its essential visual content appears. In time, dynamic visual narratives have an inherent multi-granularity structure. The coarse-grained Narrative Highlight preserves the event’s complete context from setup through climax to outcome, while the fine-grained Climax Highlight focuses on its most expressive moment. In space, bidirectional conversion between landscape and portrait (16:9 ↔ 9:16) requires a continuous, smooth crop trajectory shared across granularities within a limited field of view. We formalize this structured prediction problem, which jointly accounts for nested temporal levels and evolving spatial composition, as Multi-Granularity Spatio-Temporal Highlight Editing.</p>
-        <p><a href="#intro-overview">Fig. 1(a)</a> shows the structural limitations of existing approaches to this problem. First, video highlight detection has a spatial blind spot. From early domain-specific highlight ranking and affective saliency modeling [8, 9] to recent language-guided temporal localization and multimodal highlight detection [10–13], existing methods primarily focus on temporal intervals or segment saliency. They lack explicit modeling of nested highlights at two granularities and cannot guarantee that the target aspect ratio retains essential visual evidence. Some domain-specific benchmarks offer limited coverage of gradual low-motion changes, subtle interactions, and abstract semantic reversals in open-domain video, which further limits generalization. Second, automatic video reframing has a temporal decision blind spot. Representative approaches such as H2V and AutoFlip [5–7] preserve subjects and smooth camera motion within predefined intervals. Their joint decisions do not encompass the removal of footage outside the selected interval or the selection of highlight boundaries. Spatio-temporal video localization methods [14] can jointly predict event intervals and object trajectories, with semantic object localization as their objective. Video editing must also preserve narrative completeness, respect the target aspect ratio, and maintain consistent framing across granularities. Simply joining temporal localization and spatial cropping modules therefore leaves the central problem of joint editing unresolved.</p>
-
-        <figure class="research-figure introduction-figure" id="intro-overview">
-          <img src="./assets/introduction-overview.png" loading="lazy" decoding="async" width="1384" height="1192" alt="Sequential highlight editing and cross-aspect coupling between highlight timing and crop placement">
-          <figcaption><strong>Figure 1.</strong> Conventional decoupled editing and the motivation for cross-aspect spatio-temporal coupling. (a) Conventional sequential methods handle time and space separately and are limited by single-granularity localization and missing context. (b) Bidirectional aspect-ratio conversion can remove peripheral cues (green circle) outside the crop (red box, <i>B(t)</i>) and induce a two-way constraint between highlight timing and framing (Highlight ⇄ Crop). MGST-Edit addresses this visibility paradox by jointly modeling nested highlights and full-frame context.</figcaption>
-        </figure>
-
-        <p>Third, large multimodal models face a pronounced semantics–execution gap. Recent video temporal reasoning models [15–18] show stronger open-domain video understanding, yet understanding an event and editing it precisely remain distinct capabilities. Across 26 representative baselines, including proprietary large multimodal models from seven families, we find that some models achieve high coarse-grained overlap through broad interval coverage (Finding 1). Under controlled prediction duration, the Long IoU of the strongest proprietary baseline overall drops from 71.0% to 57.8%. Its original Short Spatial Retention is 33.5%. These results show that semantic understanding alone leaves the structured decision problem in precise spatio-temporal editing unresolved.</p>
-        <p>A deeper challenge comes from the Cross-Aspect Visibility Paradox illustrated in <a href="#intro-overview">Fig. 1(b)</a>. A spatial crop can focus on the subject while removing peripheral context needed to identify the highlight. The full frame restores these cues, although the large model’s own temporal prediction bias persists. Controlled visibility interventions show that restoring the full frame from the cropped view raises Short IoU under per-clip oracle selection from 41.7% to 49.6%. Directly adopting full-frame predictions reduces it to 14.2%. At the same time, the shared, smooth crop across granularities means that changes to fine-grained temporal boundaries can alter the coarse-grained narrative framing. This reveals the central mechanism of joint editing (Finding 2). Temporal localization depends on spatial evidence, and spatial framing depends on temporal decisions. Sequential approaches that decouple the two struggle to precisely locate highlights while retaining all essential visual evidence.</p>
-        <p>We construct MGST-Bench, a multi-granularity, bidirectional cross-aspect benchmark for open-domain, long-tail scenes. It contains 800 videos with detailed, jointly linked triplet annotations and five joint spatio-temporal evaluation metrics. We also propose MGST-Edit, a unified probabilistic trajectory framework. Five-stage Markov trajectory modeling couples fine- and coarse-grained temporal nesting with smooth spatial composition. Full-frame semantic recall and regret-guided gating recover evidence hidden by the crop and suppress prediction bias. Marginal-preserving KL trajectory projection shifts fine-grained probability mass while preserving the coarse-grained narrative marginals and the expected climax duration. Joint risk decoding with narrative evidence preservation then optimizes both temporal boundaries and the shared crop trajectory.</p>
-        <p>Our contributions are as follows.</p>
-        <ul class="contributions">
-          <li><strong>A new task and open-domain benchmark.</strong> We formalize multi-granularity spatio-temporal highlight editing, build MGST-Bench with open-domain, long-tail scenes and bidirectional aspect-ratio conversion, and establish a five-metric joint spatio-temporal evaluation protocol.</li>
-          <li><strong>A unified probabilistic trajectory framework.</strong> MGST-Edit unifies full-frame semantic recall, regret gating, marginal-preserving KL projection, and joint risk decoding in a structured trajectory space to jointly optimize multi-granularity time intervals and spatial framing.</li>
-          <li><strong>Performance gains and analysis of the underlying mechanism.</strong> MGST-Edit leads all five metrics across 26 representative baselines and improves the overall score by 14.1 percentage points over the strongest proprietary baseline. Controlled visibility interventions and ablations reveal the semantics–execution gap and the bidirectional dependence between time and space in cross-aspect editing.</li>
-        </ul>
-      </div>
+    <section class="section shell" id="abstract" aria-labelledby="abstract-title">
+      <h2 id="abstract-title">Abstract</h2>
+      <p class="abstract-text">
+        Effective highlight editing requires precise timing and the preservation of key visual evidence. Cross-aspect cropping can remove the cues that determine the meaning of an event.
+        Existing video highlight detection and automatic reframing methods generally treat temporal localization and spatial composition separately.
+        Large multimodal models offer strong open-domain semantic understanding, and translating that understanding into precise edits remains a substantial challenge.
+        We introduce <strong>Multi-Granularity Spatio-Temporal Highlight Editing</strong>, a task that jointly predicts a coarse-grained narrative highlight, a nested fine-grained climax highlight, and a dynamic crop trajectory shared across granularities.
+        We identify the cross-aspect visibility paradox, in which spatial cropping can hide peripheral context needed to identify the highlight, and shifting temporal boundaries can in turn alter the spatial composition.
+        To address this bidirectional coupling, we propose <strong>MGST-Edit</strong>, a unified probabilistic trajectory framework.
+        A five-stage Markov trajectory model directly couples temporal nesting and spatial smoothness.
+        Full-frame semantic recall and regret-guided gating recover missing cues and mitigate prediction bias.
+        Marginal-preserving KL trajectory projection and joint risk decoding with narrative evidence preservation optimize both focus on the climax and the integrity of the overall narrative.
+        We also introduce <strong>MGST-Bench</strong>, an open-domain benchmark for bidirectional aspect-ratio conversion with 800 videos and detailed, interlinked triplet annotations, together with a joint spatio-temporal evaluation protocol comprising five metrics.
+        Across 26 representative baselines, MGST-Edit leads on all five metrics, achieving 46.1% fine-grained temporal IoU and 56.6% fine-grained spatial retention, and improves the mean score by 14.0 percentage points over the strongest closed-source baseline.
+        Controlled visibility interventions and ablation experiments further validate the bidirectional coupling between time and space and the effectiveness of joint modeling.
+      </p>
+      <p class="abstract-keywords"><strong>Keywords</strong> Video highlight detection, multi-granularity joint spatio-temporal editing, video reframing, large multimodal models, structured probabilistic inference.</p>
     </section>
 
     <section class="section shell" id="demos" aria-labelledby="demos-title">
@@ -151,7 +164,7 @@
             <caption class="sr-only">Closed-source multimodal models and MGST-Edit on the validation set, in percent</caption>
             <thead><tr><th scope="col">Model</th><th scope="col">Short temporal IoU</th><th scope="col">Long temporal IoU</th><th scope="col">Short spatial retention</th><th scope="col">Long spatial retention</th><th scope="col">Long trimming score</th><th scope="col">Mean</th></tr></thead>
             <tbody>
-              <tr class="own-result"><th scope="row">MGST-Edit</th><td>46.3</td><td>74.4</td><td>56.6</td><td>65.1</td><td>62.0</td><td>60.9</td></tr>
+              <tr class="own-result"><th scope="row">MGST-Edit</th><td>46.1</td><td>74.4</td><td>56.6</td><td>65.1</td><td>62.0</td><td>60.8</td></tr>
               <tr><th scope="row">Gemini 4 Hydrogen</th><td>31.6</td><td>71.0</td><td>33.5</td><td>51.5</td><td>46.2</td><td>46.8</td></tr>
               <tr><th scope="row">Gemini 3.8 Flash</th><td>33.1</td><td>64.1</td><td>28.2</td><td>43.8</td><td>58.3</td><td>45.5</td></tr>
               <tr><th scope="row">Gemini 4 Argon</th><td>28.0</td><td>68.8</td><td>32.5</td><td>50.0</td><td>47.9</td><td>45.4</td></tr>
@@ -175,7 +188,7 @@
               <tr><th scope="row">Grok-4.5</th><td>3.0</td><td>39.6</td><td>0.7</td><td>24.7</td><td>23.1</td><td>18.2</td></tr>
             </tbody>
             <tfoot>
-              <tr class="gain-row"><th scope="row">Gain over best baseline</th><td>+13.2</td><td>+1.5</td><td>+23.1</td><td>+13.3</td><td>+3.7</td><td>+14.1</td></tr>
+              <tr class="gain-row"><th scope="row">Gain over best baseline</th><td>+13.0</td><td>+1.5</td><td>+23.1</td><td>+13.3</td><td>+3.7</td><td>+14.0</td></tr>
             </tfoot>
           </table>
         </div>
@@ -187,7 +200,7 @@
             <caption class="sr-only">Open-source baselines and MGST-Edit on the validation set, in percent</caption>
             <thead><tr><th scope="col">Model</th><th scope="col">Short temporal IoU</th><th scope="col">Long temporal IoU</th><th scope="col">Short spatial retention</th><th scope="col">Long spatial retention</th><th scope="col">Long trimming score</th></tr></thead>
             <tbody>
-              <tr class="own-result"><th scope="row">MGST-Edit</th><td>46.3</td><td>74.4</td><td>56.6</td><td>65.1</td><td>62.0</td></tr>
+              <tr class="own-result"><th scope="row">MGST-Edit</th><td>46.1</td><td>74.4</td><td>56.6</td><td>65.1</td><td>62.0</td></tr>
               <tr><th scope="row">CG-DETR</th><td>9.5</td><td>16.4</td><td>9.0</td><td>8.0</td><td>−6.4</td></tr>
               <tr><th scope="row">UniVTG</th><td>8.8</td><td>43.8</td><td>11.8</td><td>31.6</td><td>6.7</td></tr>
               <tr><th scope="row">Time-R1-7B</th><td>4.6</td><td>44.3</td><td>23.7</td><td>36.3</td><td>−10.5</td></tr>
@@ -195,7 +208,7 @@
               <tr><th scope="row">VideoMind-7B</th><td>14.6</td><td>65.9</td><td>47.8</td><td>51.4</td><td>40.4</td></tr>
             </tbody>
             <tfoot>
-              <tr class="gain-row"><th scope="row">Gain over best baseline</th><td>+25.9</td><td>+8.5</td><td>+8.8</td><td>+9.3</td><td>+21.6</td></tr>
+              <tr class="gain-row"><th scope="row">Gain over best baseline</th><td>+25.7</td><td>+8.5</td><td>+8.8</td><td>+9.3</td><td>+21.6</td></tr>
             </tfoot>
           </table>
         </div>
