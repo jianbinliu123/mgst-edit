@@ -7,17 +7,22 @@
   <meta name="theme-color" content="#ffffff">
   <title>MGST-Edit: Joint Multi-Granularity Spatio-Temporal Highlight Editing via Probabilistic Trajectory Inference</title>
   <link rel="icon" href="./assets/spatial-crop.webp" type="image/webp">
-  <link rel="stylesheet" href="./styles.css">
-  <script src="./site.js" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=0f45cd8f4c">
+  <script src="./site.js?v=97d23d078c" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="paper-header shell" id="top">
     <h1>MGST-Edit: Joint <span class="keep-together">Multi-Granularity</span> <span class="keep-together">Spatio-Temporal</span> Highlight Editing via Probabilistic Trajectory Inference</h1>
-    <p class="availability">Paper, code, and benchmark data will be released upon acceptance.</p>
+    <div class="resource-actions" role="group" aria-label="Project resources" aria-describedby="availability">
+      <button class="resource-button" type="button" disabled>Paper</button>
+      <button class="resource-button" type="button" disabled>Dataset</button>
+      <button class="resource-button" type="button" disabled>Code</button>
+    </div>
+    <p class="availability" id="availability">Available upon paper acceptance</p>
     <div class="paper-nav">
       <nav aria-label="Project sections">
-        <a href="#abstract">Abstract</a>
+        <a href="#introduction">Introduction</a>
         <a href="#demos">Demos</a>
         <a href="#method">Method</a>
         <a href="#benchmark">Benchmark</a>
@@ -37,59 +42,76 @@
       </figcaption>
     </figure>
 
-    <section class="section shell" id="abstract" aria-labelledby="abstract-title">
-      <h2 id="abstract-title">Abstract</h2>
-      <p class="abstract-text">Aspect-ratio conversion can crop away the visual evidence needed to identify a highlight. The selected time interval, in turn, determines which part of the frame carries the action. We study this coupling through a task that jointly selects a short climax and a longer narrative and assigns them a shared crop trajectory. MGST-Edit models these decisions as a five-stage probabilistic trajectory. A full-frame observation proposes a revised highlight, and a regret-guided gate decides when to adopt it. A marginal-preserving KL projection updates the climax posterior while preserving the narrative marginals. The final joint decoder selects both intervals and the moving crop while accounting for narrative evidence. MGST-Bench covers 800 distinct source videos and both landscape-to-portrait and portrait-to-landscape conversion.</p>
+    <section class="section shell" id="introduction" aria-labelledby="introduction-title">
+      <h2 id="introduction-title">Introduction</h2>
+      <div class="introduction-text">
+        <p>A highlight edit fails when it locates the right moment and crops out the key subject. It also fails when it keeps the subject in view and misses the event’s most expressive moment. With the growth of short-form video and media consumption across devices, video summarization [1–4] and automatic video reframing [5–7] have made substantial progress. Temporal content selection and spatial reframing have largely developed along separate lines. Open-domain video editing inherently requires answering two closely related questions about when the key event occurs and where its essential visual content appears. In time, dynamic visual narratives have an inherent multi-granularity structure. The coarse-grained Narrative Highlight preserves the event’s complete context from setup through climax to outcome, while the fine-grained Climax Highlight focuses on its most expressive moment. In space, bidirectional conversion between landscape and portrait (16:9 ↔ 9:16) requires a continuous, smooth crop trajectory shared across granularities within a limited field of view. We formalize this structured prediction problem, which jointly accounts for nested temporal levels and evolving spatial composition, as Multi-Granularity Spatio-Temporal Highlight Editing.</p>
+        <p><a href="#intro-overview">Fig. 1(a)</a> shows the structural limitations of existing approaches to this problem. First, video highlight detection has a spatial blind spot. From early domain-specific highlight ranking and affective saliency modeling [8, 9] to recent language-guided temporal localization and multimodal highlight detection [10–13], existing methods primarily focus on temporal intervals or segment saliency. They lack explicit modeling of nested highlights at two granularities and cannot guarantee that the target aspect ratio retains essential visual evidence. Some domain-specific benchmarks offer limited coverage of gradual low-motion changes, subtle interactions, and abstract semantic reversals in open-domain video, which further limits generalization. Second, automatic video reframing has a temporal decision blind spot. Representative approaches such as H2V and AutoFlip [5–7] preserve subjects and smooth camera motion within predefined intervals. Their joint decisions do not encompass the removal of footage outside the selected interval or the selection of highlight boundaries. Spatio-temporal video localization methods [14] can jointly predict event intervals and object trajectories, with semantic object localization as their objective. Video editing must also preserve narrative completeness, respect the target aspect ratio, and maintain consistent framing across granularities. Simply joining temporal localization and spatial cropping modules therefore leaves the central problem of joint editing unresolved.</p>
+
+        <figure class="research-figure introduction-figure" id="intro-overview">
+          <img src="./assets/introduction-overview.png" loading="lazy" decoding="async" width="1384" height="1192" alt="Sequential highlight editing and cross-aspect coupling between highlight timing and crop placement">
+          <figcaption><strong>Figure 1.</strong> Conventional decoupled editing and the motivation for cross-aspect spatio-temporal coupling. (a) Conventional sequential methods handle time and space separately and are limited by single-granularity localization and missing context. (b) Bidirectional aspect-ratio conversion can remove peripheral cues (green circle) outside the crop (red box, <i>B(t)</i>) and induce a two-way constraint between highlight timing and framing (Highlight ⇄ Crop). MGST-Edit addresses this visibility paradox by jointly modeling nested highlights and full-frame context.</figcaption>
+        </figure>
+
+        <p>Third, large multimodal models face a pronounced semantics–execution gap. Recent video temporal reasoning models [15–18] show stronger open-domain video understanding, yet understanding an event and editing it precisely remain distinct capabilities. Across 26 representative baselines, including proprietary large multimodal models from seven families, we find that some models achieve high coarse-grained overlap through broad interval coverage (Finding 1). Under controlled prediction duration, the Long IoU of the strongest proprietary baseline overall drops from 71.0% to 57.8%. Its original Short Spatial Retention is 33.5%. These results show that semantic understanding alone leaves the structured decision problem in precise spatio-temporal editing unresolved.</p>
+        <p>A deeper challenge comes from the Cross-Aspect Visibility Paradox illustrated in <a href="#intro-overview">Fig. 1(b)</a>. A spatial crop can focus on the subject while removing peripheral context needed to identify the highlight. The full frame restores these cues, although the large model’s own temporal prediction bias persists. Controlled visibility interventions show that restoring the full frame from the cropped view raises Short IoU under per-clip oracle selection from 41.7% to 49.6%. Directly adopting full-frame predictions reduces it to 14.2%. At the same time, the shared, smooth crop across granularities means that changes to fine-grained temporal boundaries can alter the coarse-grained narrative framing. This reveals the central mechanism of joint editing (Finding 2). Temporal localization depends on spatial evidence, and spatial framing depends on temporal decisions. Sequential approaches that decouple the two struggle to precisely locate highlights while retaining all essential visual evidence.</p>
+        <p>We construct MGST-Bench, a multi-granularity, bidirectional cross-aspect benchmark for open-domain, long-tail scenes. It contains 800 videos with detailed, jointly linked triplet annotations and five joint spatio-temporal evaluation metrics. We also propose MGST-Edit, a unified probabilistic trajectory framework. Five-stage Markov trajectory modeling couples fine- and coarse-grained temporal nesting with smooth spatial composition. Full-frame semantic recall and regret-guided gating recover evidence hidden by the crop and suppress prediction bias. Marginal-preserving KL trajectory projection shifts fine-grained probability mass while preserving the coarse-grained narrative marginals and the expected climax duration. Joint risk decoding with narrative evidence preservation then optimizes both temporal boundaries and the shared crop trajectory.</p>
+        <p>Our contributions are as follows.</p>
+        <ul class="contributions">
+          <li><strong>A new task and open-domain benchmark.</strong> We formalize multi-granularity spatio-temporal highlight editing, build MGST-Bench with open-domain, long-tail scenes and bidirectional aspect-ratio conversion, and establish a five-metric joint spatio-temporal evaluation protocol.</li>
+          <li><strong>A unified probabilistic trajectory framework.</strong> MGST-Edit unifies full-frame semantic recall, regret gating, marginal-preserving KL projection, and joint risk decoding in a structured trajectory space to jointly optimize multi-granularity time intervals and spatial framing.</li>
+          <li><strong>Performance gains and analysis of the underlying mechanism.</strong> MGST-Edit leads all five metrics across 26 representative baselines and improves the overall score by 14.1 percentage points over the strongest proprietary baseline. Controlled visibility interventions and ablations reveal the semantics–execution gap and the bidirectional dependence between time and space in cross-aspect editing.</li>
+        </ul>
+      </div>
     </section>
 
     <section class="section shell" id="demos" aria-labelledby="demos-title">
       <div class="section-intro">
         <h2 id="demos-title">Edits across aspect ratios</h2>
-        <p>Source videos and MGST-Edit outputs for both conversion directions. Short captures the climax and Long retains the surrounding narrative.</p>
+        <p>Ten examples from MGST-Bench. Short captures the climax and Long retains the surrounding narrative.</p>
       </div>
       <article class="demo" aria-label="Video edit comparison">
         <div class="demo-toolbar">
           <div class="segments direction-controls" role="group" aria-label="Conversion direction">
-            <button type="button" data-demo="breakdance" aria-pressed="true">Landscape to portrait</button>
-            <button type="button" data-demo="street-performance" aria-pressed="false">Portrait to landscape</button>
+            <button type="button" data-direction="lp" aria-pressed="true">Landscape to portrait <span class="direction-count">· 5</span></button>
+            <button type="button" data-direction="pl" aria-pressed="false">Portrait to landscape <span class="direction-count">· 5</span></button>
           </div>
           <div class="segments cut-controls" role="group" aria-label="Edit length">
             <button type="button" data-cut="short" aria-pressed="true">Short</button>
             <button type="button" data-cut="long" aria-pressed="false">Long</button>
           </div>
         </div>
+        <div class="case-selector" id="case-selector" role="group" aria-label="Video examples"></div>
         <div class="demo-info" aria-live="polite">
-          <h3 id="clip-title">Breakdance final</h3>
-          <span id="clip-times">10.00–12.00 s</span>
+          <h3 id="clip-title"></h3>
+          <span id="clip-times"></span>
         </div>
-        <div class="players">
+        <div class="players" id="demo-players" data-direction="lp">
           <figure class="player">
             <div class="player-screen">
-              <video id="source-video" aria-label="Original breakdance video" controls controlslist="nodownload" playsinline preload="metadata"
-                     src="./assets/breakdance/source.mp4" poster="./assets/breakdance/source.webp"></video>
+              <video id="source-video" controls controlslist="nodownload" playsinline preload="metadata"></video>
             </div>
-            <figcaption>Source <span id="source-ratio">16:9</span></figcaption>
+            <figcaption><span class="player-name">Source</span><span id="source-ratio"></span></figcaption>
           </figure>
           <figure class="player">
             <div class="player-screen">
-              <video id="edited-video" aria-label="MGST-Edit Short edition" controls controlslist="nodownload" playsinline preload="metadata"
-                     src="./assets/breakdance/short.mp4" poster="./assets/breakdance/short.webp"></video>
+              <video id="edited-video" controls controlslist="nodownload" playsinline preload="metadata"></video>
             </div>
-            <figcaption id="edit-label">MGST-Edit Short <span id="target-ratio">9:16</span></figcaption>
+            <figcaption><span class="player-name" id="edit-label">Short edit</span><span id="target-ratio"></span></figcaption>
           </figure>
         </div>
         <div class="edit-timeline" aria-label="Short and Long intervals in the source video">
           <div class="time-row" data-timeline="long">
             <span>Long</span>
-            <div class="track"><span class="interval long-interval" id="long-interval" style="--left: 15.2174%; --length: 79.3478%"></span></div>
-            <span class="time-value" id="long-time">3.50–21.75 s</span>
+            <div class="track"><span class="interval long-interval" id="long-interval"></span></div>
+            <span class="time-value" id="long-time"></span>
           </div>
           <div class="time-row active-time" data-timeline="short">
             <span>Short</span>
-            <div class="track"><span class="interval short-interval" id="short-interval" style="--left: 43.4783%; --length: 8.6957%"></span></div>
-            <span class="time-value" id="short-time">10.00–12.00 s</span>
+            <div class="track"><span class="interval short-interval" id="short-interval"></span></div>
+            <span class="time-value" id="short-time"></span>
           </div>
-          <div class="time-scale" aria-hidden="true"><span>0 s</span><span id="source-duration">23.00 s</span></div>
+          <div class="time-scale" aria-hidden="true"><span>0 s</span><span id="source-duration"></span></div>
         </div>
       </article>
     </section>
@@ -181,5 +203,19 @@
       <p class="metric-note">The Long trimming score subtracts the fraction of non-event footage retained from Long recall.</p>
     </section>
   </main>
+  <script id="demo-catalog" type="application/json">
+  [
+    {"id": "breakdance", "title": "Breakdance final", "direction": "lp", "sourceTime": 23.0, "sourceRatio": "16:9", "targetRatio": "9:16", "cuts": {"short": [10.166667, 11.366667], "long": [0.466667, 23.0]}},
+    {"id": "volcano", "title": "Volcanic eruption", "direction": "lp", "sourceTime": 34.5, "sourceRatio": "16:9", "targetRatio": "9:16", "cuts": {"short": [18.733333, 21.5], "long": [0.0, 32.533333]}},
+    {"id": "football", "title": "Football goal", "direction": "lp", "sourceTime": 6.08, "sourceRatio": "16:9", "targetRatio": "9:16", "cuts": {"short": [3.28, 3.76], "long": [0.56, 4.92]}},
+    {"id": "diving", "title": "Platform diving", "direction": "lp", "sourceTime": 11.266666, "sourceRatio": "16:9", "targetRatio": "9:16", "cuts": {"short": [4.5, 5.2], "long": [2.2, 6.566667]}},
+    {"id": "tortoise", "title": "Tortoise and teacup", "direction": "lp", "sourceTime": 14.16, "sourceRatio": "16:9", "targetRatio": "9:16", "cuts": {"short": [9.8, 11.28], "long": [6.08, 12.16]}},
+    {"id": "street-performance", "title": "Street performance", "direction": "pl", "sourceTime": 8.066666, "sourceRatio": "9:16", "targetRatio": "16:9", "cuts": {"short": [4.933333, 6.1], "long": [0.0, 7.366667]}},
+    {"id": "snow-jump", "title": "Snow jump", "direction": "pl", "sourceTime": 19.5, "sourceRatio": "9:16", "targetRatio": "16:9", "cuts": {"short": [9.2, 10.233333], "long": [8.8, 12.833333]}},
+    {"id": "puzzle-cube", "title": "Puzzle cube", "direction": "pl", "sourceTime": 15.1, "sourceRatio": "9:16", "targetRatio": "16:9", "cuts": {"short": [9.733333, 11.266667], "long": [1.733333, 12.166667]}},
+    {"id": "running-dog", "title": "Running dog", "direction": "pl", "sourceTime": 8.033333, "sourceRatio": "9:16", "targetRatio": "16:9", "cuts": {"short": [3.6, 4.2], "long": [0.0, 4.566667]}},
+    {"id": "night-street", "title": "Night street", "direction": "pl", "sourceTime": 13.533334, "sourceRatio": "9:16", "targetRatio": "16:9", "cuts": {"short": [1.333333, 2.333333], "long": [0.983333, 13.533334]}}
+  ]
+  </script>
 </body>
 </html>

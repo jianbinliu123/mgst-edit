@@ -1,27 +1,38 @@
-const demos = {
-  breakdance: {
-    title: 'Breakdance final',
-    sourceTime: 23,
-    sourceRatio: '16:9',
-    targetRatio: '9:16',
-    cuts: { short: [10, 12], long: [3.5, 21.75] },
-  },
-  'street-performance': {
-    title: 'Street performance',
-    sourceTime: 8.0667,
-    sourceRatio: '9:16',
-    targetRatio: '16:9',
-    cuts: { short: [5, 6], long: [1.75, 7.5] },
-  },
-};
+const demos = JSON.parse(document.querySelector('#demo-catalog').textContent);
 
-let selectedDemo = 'breakdance';
+let selectedDemo = demos[0];
 let selectedCut = 'short';
 
 const sourceVideo = document.querySelector('#source-video');
 const editedVideo = document.querySelector('#edited-video');
-const demoButtons = document.querySelectorAll('[data-demo]');
+const players = document.querySelector('#demo-players');
+const directionButtons = document.querySelectorAll('.direction-controls [data-direction]');
 const cutButtons = document.querySelectorAll('[data-cut]');
+const caseSelector = document.querySelector('#case-selector');
+
+function mediaPath(demo, version) {
+  return `./assets/demos/${demo.id}/${version}`;
+}
+
+const caseButtons = demos.map((demo) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'case-choice';
+  const thumbnail = document.createElement('img');
+  thumbnail.src = `${mediaPath(demo, 'source')}.webp`;
+  thumbnail.alt = '';
+  thumbnail.loading = 'lazy';
+  const label = document.createElement('span');
+  label.textContent = demo.title;
+  button.append(thumbnail, label);
+  button.addEventListener('click', () => {
+    if (selectedDemo === demo) return;
+    selectedDemo = demo;
+    updateComparison(true);
+  });
+  return { demo, button };
+});
+caseSelector.append(...caseButtons.map(({ button }) => button));
 
 function formatInterval([start, end]) {
   return `${start.toFixed(2)}–${end.toFixed(2)} s`;
@@ -36,19 +47,23 @@ function updateVideo(video, path, description) {
 }
 
 function updateComparison(changeSource) {
-  const { title, sourceTime, sourceRatio, targetRatio, cuts } = demos[selectedDemo];
-  const prefix = `./assets/${selectedDemo}`;
+  const { title, direction, sourceTime, sourceRatio, targetRatio, cuts } = selectedDemo;
   const cutName = selectedCut === 'short' ? 'Short' : 'Long';
 
   // Keep the source player at its current position when only the output length changes.
-  if (changeSource) updateVideo(sourceVideo, `${prefix}/source`, `Original video, ${title}`);
-  updateVideo(editedVideo, `${prefix}/${selectedCut}`, `MGST-Edit ${cutName}, ${title}`);
+  if (changeSource) {
+    updateVideo(sourceVideo, mediaPath(selectedDemo, 'source'), `Source video, ${title}`);
+    players.dataset.direction = direction;
+    sourceVideo.closest('.player').dataset.aspect = sourceRatio;
+    editedVideo.closest('.player').dataset.aspect = targetRatio;
+  }
+  updateVideo(editedVideo, mediaPath(selectedDemo, selectedCut), `${cutName} edit, ${title}`);
 
   document.querySelector('#clip-title').textContent = title;
   document.querySelector('#clip-times').textContent = formatInterval(cuts[selectedCut]);
   document.querySelector('#source-ratio').textContent = sourceRatio;
   document.querySelector('#target-ratio').textContent = targetRatio;
-  document.querySelector('#edit-label').firstChild.textContent = `MGST-Edit ${cutName} `;
+  document.querySelector('#edit-label').textContent = `${cutName} edit`;
   document.querySelector('#source-duration').textContent = `${sourceTime.toFixed(2)} s`;
 
   for (const [name, bounds] of Object.entries(cuts)) {
@@ -59,14 +74,19 @@ function updateComparison(changeSource) {
     document.querySelector(`[data-timeline="${name}"]`).classList.toggle('active-time', name === selectedCut);
   }
 
-  for (const button of demoButtons) button.setAttribute('aria-pressed', button.dataset.demo === selectedDemo);
+  for (const { demo, button } of caseButtons) {
+    button.hidden = demo.direction !== direction;
+    button.setAttribute('aria-pressed', demo === selectedDemo);
+  }
+  for (const button of directionButtons) button.setAttribute('aria-pressed', button.dataset.direction === direction);
   for (const button of cutButtons) button.setAttribute('aria-pressed', button.dataset.cut === selectedCut);
 }
 
-for (const button of demoButtons) {
+for (const button of directionButtons) {
   button.addEventListener('click', () => {
-    if (selectedDemo === button.dataset.demo) return;
-    selectedDemo = button.dataset.demo;
+    const direction = button.dataset.direction;
+    if (selectedDemo.direction === direction) return;
+    selectedDemo = demos.find((demo) => demo.direction === direction);
     updateComparison(true);
   });
 }
@@ -78,6 +98,7 @@ for (const button of cutButtons) {
     updateComparison(false);
   });
 }
+updateComparison(true);
 
 const teaser = document.querySelector('#benchmark-teaser');
 const animationButton = document.querySelector('#animation-control');
